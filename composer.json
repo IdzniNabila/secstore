@@ -1,0 +1,96 @@
+{
+    "name": "madcoda9000/secstore",
+    "description": "Production-ready PHP authentication framework with enterprise-grade security features including 2FA, LDAP, rate limiting, and comprehensive audit logging",
+    "type": "project",
+    "license": "MIT",
+    "keywords": [
+        "authentication",
+        "security",
+        "2fa",
+        "ldap",
+        "rate-limiting",
+        "php",
+        "session-management",
+        "rbac"
+    ],
+    "authors": [
+        {
+            "name": "Sascha Heimann",
+            "email": "your-email@example.com",
+            "role": "Developer"
+        }
+    ],
+    "homepage": "https://github.com/madcoda9000/SecStore",
+    "support": {
+        "issues": "https://github.com/madcoda9000/SecStore/issues",
+        "source": "https://github.com/madcoda9000/SecStore"
+    },
+    "require": {
+        "php": ">=8.3",
+        "ext-bcmath": "*",
+        "ext-ctype": "*",
+        "ext-curl": "*",
+        "ext-fileinfo": "*",
+        "ext-filter": "*",
+        "ext-gd": "*",
+        "ext-iconv": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-openssl": "*",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "ext-simplexml": "*",
+        "ext-tokenizer": "*",
+        "ext-xml": "*",
+        "ext-xmlwriter": "*",
+        "ext-zip": "*",
+        "endroid/qr-code": "^3.0",
+        "j4mie/idiorm": "^1.5",
+        "latte/latte": "^3.0",
+        "league/oauth2-client": "^2.8",
+        "microsoft/microsoft-graph": "^2.48",
+        "mikecao/flight": "^3.13",
+        "phpmailer/phpmailer": "^6.9",
+        "robthree/twofactorauth": "^3.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.74",
+        "squizlabs/php_codesniffer": "*",
+        "phpunit/phpunit": "^11.5",
+        "mockery/mockery": "^1.6",
+        "fakerphp/faker": "^1.23"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit --testdox --colors=always",
+        "test:coverage": "phpunit --coverage-html coverage --coverage-text",
+        "test:unit": "phpunit --testsuite Unit --testdox",
+        "test:integration": "phpunit --testsuite Integration --testdox",
+        "test:filter": "phpunit --filter",
+        "cs:check": "phpcs",
+        "cs:fix": "php-cs-fixer fix",
+        "post-install-cmd": [
+            "@php -r \"if (!file_exists('config.php')) { echo 'Run setup.sh or copy config.php_TEMPLATE to config.php\\n'; }\""
+        ]
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "preferred-install": "dist",
+        "allow-plugins": {
+            "php-http/discovery": true,
+            "tbachert/spi": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

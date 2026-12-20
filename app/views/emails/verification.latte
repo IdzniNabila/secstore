@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Your Account</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 20px auto;
+            background-color: #333;
+            color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .header {
+            background-color: #ff0055;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .content {
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .footer {
+            background-color: #ff0055;
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Verify your Account</h1>
+        </div>
+        <div class="content">
+            <h2>Hallo {$name}!</h2>
+            <p>Thank you for registering with SecStore. To complete your registration, please verify your email address by clicking the button below:</p>
+            <p>&nbsp;</p>
+            <p><a href="{$verificationLink}" style="display:inline-block; padding:10px 15px; color:white; background-color:#ff0055; text-decoration:none; border-radius:5px;">Verify my Account..</a></p>
+            <br><br>
+            <p>Or copy and paste this link into your browser:</p>
+            <p style="word-break: break-all; background: white; padding: 10px; border-radius: 5px;color:#000;">
+                {$verificationLink}
+            </p>
+            
+            <div class="warning">
+                <strong>Important:</strong> This verification link will expire in <strong>{$expiresIn}</strong>.
+            </div>
+            
+            <p>If you didn't create an account with SecStore, you can safely ignore this email.</p>
+        </div>
+        
+        <div class="footer">
+            <p>&copy; {date('Y')} SecStore. All rights reserved.</p>
+        </div>
+    </div> 
+</body>
+</html>
