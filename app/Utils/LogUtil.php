@@ -50,31 +50,32 @@ class LogUtil
     public static function logAction($type, $file, $method, $message, $user = null)
     {
         self::loadConfig();
-        if (self::$config['logging']['enableSqlLogging'] === true && $type == LogType::SQL) {
+        $logging = self::$config['logging'] ?? [];
+        if (($logging['enableSqlLogging'] ?? false) === true && $type == LogType::SQL) {
             $context = "$file/$method";
-            self::log($type, $context, $message);
-        } elseif (self::$config['logging']['enableMailLogging'] === true && $type == LogType::MAILSCHEDULER) {
+            self::log($type, $context, $message, $user);
+        } elseif (($logging['enableMailLogging'] ?? false) === true && $type == LogType::MAILSCHEDULER) {
             $context = "$file/$method";
-            self::log($type, $context, $message);
-        } elseif (self::$config['logging']['enableMailLogging'] === true && $type == LogType::MAIL) {
+            self::log($type, $context, $message, $user);
+        } elseif (($logging['enableMailLogging'] ?? false) === true && $type == LogType::MAIL) {
             $context = "$file/$method";
-            self::log(LogType::MAILSCHEDULER, $context, $message);
-        } elseif (self::$config['logging']['enableSystemLogging'] === true && $type == LogType::SYSTEM) {
+            self::log(LogType::MAILSCHEDULER, $context, $message, $user);
+        } elseif (($logging['enableSystemLogging'] ?? false) === true && $type == LogType::SYSTEM) {
             $context = "$file/$method";
-            self::log($type, $context, $message);
-        } elseif (self::$config['logging']['enableAuditLogging'] === true && $type == LogType::AUDIT) {
+            self::log($type, $context, $message, $user);
+        } elseif (($logging['enableAuditLogging'] ?? false) === true && $type == LogType::AUDIT) {
             $context = "$file/$method";
-            self::log($type, $context, $message);
-        } elseif (self::$config['logging']['enableRequestLogging'] === true && $type == LogType::REQUEST) {
+            self::log($type, $context, $message, $user);
+        } elseif (($logging['enableRequestLogging'] ?? false) === true && $type == LogType::REQUEST) {
             $context = "$file/$method";
-            self::log($type, $context, $message);
-        } elseif (self::$config['logging']['enableSecurityLogging'] === true && $type == LogType::SECURITY) {
+            self::log($type, $context, $message, $user);
+        } elseif (($logging['enableSecurityLogging'] ?? false) === true && $type == LogType::SECURITY) {
             $context = "$file/$method";
-            self::log($type, $context, $message);
+            self::log($type, $context, $message, $user);
         } elseif ($type == LogType::ERROR) {
             $context = "$file/$method";
-            self::log($type, $context, $message);
-        } 
+            self::log($type, $context, $message, $user);
+        }
         ORM::configure('logging', false);
     }
 
@@ -84,16 +85,13 @@ class LogUtil
      * @param LogType $type  The type of the log entry (e.g. 'Error', 'Audit', 'Request', 'System')
      * @param string $context  The context of the log entry (e.g. 'Login', 'Register', 'Forgot Password')
      * @param string $message  The message of the log entry
+     * @param string|null $explicitUser  Optional explicit username
      */
-    public static function log(LogType $type, string $context, string $message): void
+    public static function log(LogType $type, string $context, string $message, ?string $explicitUser = null): void
     {
-        if (function_exists('fastcgi_finish_request')) {
-            fastcgi_finish_request(); // Antwort an den Client senden, aber das Skript läuft weiter
-        }
-
         try {
             // Nutzer ermitteln (Standard: anonymous)
-            $user = SessionUtil::get('user')['username'] ?? 'anonymous';
+            $user = $explicitUser ?? (SessionUtil::get('user')['username'] ?? 'anonymous');
 
             // IP-Adresse abrufen
             $ipAddress = self::getIpAddress();

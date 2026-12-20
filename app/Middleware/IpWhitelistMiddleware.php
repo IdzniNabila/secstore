@@ -101,8 +101,17 @@ class IpWhitelistMiddleware
      */
     private static function ipInCidr(string $ip, string $cidr): bool
     {
-        list($subnet, $mask) = explode('/', $cidr);
-        
+        if (strpos($cidr, '/') === false) {
+            return false;
+        }
+
+        list($subnet, $mask) = explode('/', $cidr, 2);
+
+        if (!is_numeric($mask)) {
+            return false;
+        }
+        $mask = (int) $mask;
+
         // Validate mask
         if ($mask < 0 || $mask > 32) {
             return false;
@@ -110,10 +119,13 @@ class IpWhitelistMiddleware
 
         $ipLong = ip2long($ip);
         $subnetLong = ip2long($subnet);
-        $maskLong = -1 << (32 - $mask);
-        
+        if ($ipLong === false || $subnetLong === false) {
+            return false;
+        }
+
+        $maskLong = $mask === 0 ? 0 : (-1 << (32 - $mask));
         $subnetLong &= $maskLong;
-        
+
         return ($ipLong & $maskLong) === $subnetLong;
     }
 

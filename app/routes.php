@@ -225,11 +225,11 @@ secureRoute('GET /getBackupCodesCount', function () {
 
 securePostRoute('/admin/resetUserBackupCodes', function () {
     AdminController::resetUserBackupCodes();
-}, 'Admin');
+}, 'admin', true);
 
 secureRoute('GET /admin/getUserBackupCodesInfo', function () {
     AdminController::getUserBackupCodesInfo();
-}, 'Admin');
+}, 'admin', true);
 
 // Passwort vergessen
 authRoute('GET', '/forgot-password', function () {
@@ -257,7 +257,7 @@ Flight::route('GET /auth/azure/login', function () {
     (new AzureSsoController())->redirectToAzure();
 });
 
-Flight::route('POST /auth/azure/callback', function () {
+Flight::route('GET|POST /auth/azure/callback', function () {
     (new AzureSsoController())->handleCallback();
 });
 
@@ -450,7 +450,7 @@ securePostRoute('/admin/roles/delete', function () {
 }, 'admin', true);
 
 secureRoute('GET /admin/roles/checkUsers', function () {
-    (new AdminController())->listRoles();
+    (new AdminController())->checkUsers();
 }, 'admin', true);
 
 securePostRoute('/admin/updateAzureSsoSettings', function () {
@@ -478,9 +478,12 @@ securePostRoute('/admin/rate-limits/reset', function () {
     (new RateLimitController())->resetLimit();
 }, 'admin', true);
 
-// Live-Status (ohne ratelimitierung)
+// Live-Status (Admin-geschützt, ohne Rate-Limiting)
 Flight::route('GET /admin/rate-limits/status', function () {
     LogUtil::logAction(LogType::REQUEST, 'routes.php', 'Flight:route', 'GET: /admin/rate-limits/status');
+    IpWhitelistMiddleware::checkIpWhitelist();
+    AuthCheckMiddleware::checkIfAuthenticated();
+    AdminCheckMiddleware::checkForAdminRole();
     (new RateLimitController())->getLiveStatus();
 });
 
@@ -539,7 +542,7 @@ securePostRoute('/admin/logs/truncate', function () {
 // ==========================================
 
 // Session Extension
-secureRoute('POST /extend-session', function () {
+securePostRoute('/extend-session', function () {
     try {
         // Session ID regenerieren für Sicherheit
         session_regenerate_id(true);
@@ -569,7 +572,7 @@ secureRoute('POST /extend-session', function () {
             'message' => 'Session extension failed',
         ]);
     }
-}, 'session-extend', false);
+}, 'session-extend', false, true);
 
 // ==========================================
 // GDPR / PRIVACY ROUTES

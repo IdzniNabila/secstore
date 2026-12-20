@@ -206,11 +206,14 @@ class ProfileController
         try {
             try {
                 $validated = InputValidator::validateAndSanitize(
-                    InputValidator::getPasswordChangeRules(),
+                    [
+                        'old_password' => [InputValidator::RULE_REQUIRED, [InputValidator::RULE_MIN_LENGTH => 1]],
+                        'new_password' => [InputValidator::RULE_REQUIRED, InputValidator::RULE_PASSWORD_STRONG],
+                    ],
                     $_POST
                 );
 
-                $oldPW = $validated['current_password'];
+                $oldPW = $validated['old_password'];
                 $newPW = $validated['new_password'];
                 $error = null;
 
@@ -285,7 +288,9 @@ class ProfileController
         try {
             try {
                 $validated = InputValidator::validateAndSanitize(
-                    InputValidator::getEmailChangeRules(),
+                    [
+                        'new_email' => [InputValidator::RULE_REQUIRED, InputValidator::RULE_EMAIL, [InputValidator::RULE_MAX_LENGTH => 255]],
+                    ],
                     $_POST
                 );
 
@@ -414,6 +419,7 @@ class ProfileController
         $user = User::findUserById(SessionUtil::get('user')['id']);
         if ($user === false) {
             Flight::redirect('/login');
+            return;
         }
 
         // Disable 2FA and reset secret

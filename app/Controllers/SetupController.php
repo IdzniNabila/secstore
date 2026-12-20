@@ -321,17 +321,17 @@ class SetupController
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // CSRF Token validieren
-            if (!isset($_SESSION['csrf_token']) || !isset($formData['csrf_token']) ||
-                !hash_equals($_SESSION['csrf_token'], $formData['csrf_token'])
+            if (!isset($_SESSION['csrf_token']) || !isset($_POST['csrf_token']) ||
+                !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
             ) {
                 $errorMsg = 'CSRF Token Validierung fehlgeschlagen.';
                 if (!isset($_SESSION['csrf_token'])) {
                     $errorMsg .= ' ' . TranslationUtil::t('csrf.error.missing');
                 }
-                if (!isset($formData['csrf_token'])) {
+                if (!isset($_POST['csrf_token'])) {
                     $errorMsg .= ' ' . TranslationUtil::t('csrf.error.missingFormToken');
                 }
-                if (isset($_SESSION['csrf_token']) && isset($formData['csrf_token'])) {
+                if (isset($_SESSION['csrf_token']) && isset($_POST['csrf_token'])) {
                     $errorMsg .= ' ' . TranslationUtil::t('csrf.error.missmatch');
                 }
 

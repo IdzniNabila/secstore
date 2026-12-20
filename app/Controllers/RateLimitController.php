@@ -215,7 +215,7 @@ class RateLimitController
                 }
 
                 $result .= "\n    // Session extend - restriktiv\n";
-                if (isset($value['admin'])) {
+                if (isset($value['session-extend'])) {
                     $limit = $value['session-extend'];
                     $result .= "    'session-extend' => ['requests' => {$limit['requests']}, 'window' => {$limit['window']}], // 20 Verlängerungen in 15 Minuten\n";
                 }

@@ -71,6 +71,7 @@ class BruteForceUtil
 
         if ($failed) {
             $failed->attempts += 1;
+            $failed->last_attempt = date('Y-m-d H:i:s');
             $failed->save();
         } else {
             $failed = ORM::for_table('failed_logins')->create();

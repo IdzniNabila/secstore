@@ -61,7 +61,8 @@ class AdminController
             $totalSessions = $sessionFiles ? count($sessionFiles) : 0;
 
             // Count active sessions (modified in last session timeout period)
-            $timeout = self::$config['application']['sessionTimeout'] ?? 1800;
+            $config = include __DIR__ . '/../../config.php';
+            $timeout = $config['application']['sessionTimeout'] ?? 1800;
             $activeSessions = 0;
             $now = time();
 
@@ -530,7 +531,7 @@ class AdminController
             $version = $versionResult ? $versionResult->fetchColumn() : 'Unknown';
 
             // Get database size
-            $dbName = $config['database']['dbname'] ?? 'secstore';
+            $dbName = $config['db']['name'] ?? 'secstore';
             $sizeQuery = "SELECT 
             SUM(data_length + index_length) as size 
             FROM information_schema.TABLES 
@@ -893,8 +894,12 @@ class AdminController
             return;
         }
 
+        $configFile = '../config.php';
+        $config = include $configFile;
+
         $newConfig = [
             'enabled' => isset($formData['azureEnabled']) && $formData['azureEnabled'] === 'on',
+            'mockMode' => $config['azureSso']['mockMode'] ?? false,
             'tenantId' => $formData['azureTenantId'] ?? '',
             'clientId' => $formData['azureClientId'] ?? '',
             'clientSecret' => $formData['azureClientSecret'] ?? '',
@@ -902,8 +907,6 @@ class AdminController
         ];
 
         try {
-            $configFile = '../config.php';
-            $config = include $configFile;
             $configContent = file_get_contents($configFile);
 
             if ($configContent === false) {
@@ -1271,8 +1274,8 @@ class AdminController
             LogUtil::logAction(
                 LogType::AUDIT,
                 'AdminController',
-                'updateLogSettings',
-                'SUCCESS: saved Logsettings.',
+                'updateLdapSettings',
+                'SUCCESS: saved LDAP settings.',
                 $user->username
             );
 
@@ -1321,11 +1324,12 @@ class AdminController
         $user = User::findUserById(SessionUtil::get('user')['id']);
         if ($user !== false) {
             $newConfig = [
-                'enableSqlLogging' => $formData['enableSqlLogging'] === null ? false : true,
-                'enableRequestLogging' => $formData['enableRequestLogging'] === null ? false : true,
-                'enableAuditLogging' => $formData['enableAuditLogging'] === null ? false : true,
-                'enableMailLogging' => $formData['enableMailLogging'] === null ? false : true,
-                'enableSystemLogging' => $formData['enableSystemLogging'] === null ? false : true,
+                'enableSqlLogging' => isset($formData['enableSqlLogging']),
+                'enableRequestLogging' => isset($formData['enableRequestLogging']),
+                'enableAuditLogging' => isset($formData['enableAuditLogging']),
+                'enableMailLogging' => isset($formData['enableMailLogging']),
+                'enableSystemLogging' => isset($formData['enableSystemLogging']),
+                'enableSecurityLogging' => isset($formData['enableSecurityLogging']),
             ];
 
             // Alte Konfiguration einlesen
@@ -1367,8 +1371,8 @@ class AdminController
             LogUtil::logAction(
                 LogType::AUDIT,
                 'AdminController',
-                'updateLogSettings',
-                'SUCCESS: saved Logsettings.',
+                'updateLdapSettings',
+                'SUCCESS: saved LDAP settings.',
                 $user->username
             );
 
@@ -1525,7 +1529,7 @@ class AdminController
                 'sessionTimeout' => (int) $formData['sessionTimeout'],
                 'allowPublicRegister' => (bool) $formData['allowPublicRegister'],
                 'allowPublicPasswordReset' => (bool) $formData['allowPublicPasswordReset'],
-                'enviroment' => $config['application']['enviroment'] ?? 'production',
+                'environment' => $config['application']['environment'] ?? 'production',
             ];
 
             // Aktuelles `$application`-Array suchen und ersetzen
@@ -1687,8 +1691,9 @@ class AdminController
      */
     public function showUsers()
     {
-        if (SessionUtil::get('iuser')['id'] === null) {
+        if (SessionUtil::get('user')['id'] === null) {
             Flight::redirect('/login');
+            return;
         }
         $user = User::findUserById(SessionUtil::get('user')['id']);
         if ($user !== false) {
@@ -1845,6 +1850,7 @@ class AdminController
 
             if (!$newUser) {
                 Flight::json(['success' => false, 'message' => TranslationUtil::t('user.new.error2')]);
+                return;
             }
 
             LogUtil::logAction(LogType::AUDIT, 'AdminController', 'createUser', 'SUCCESS: created new user.');
@@ -2027,7 +2033,7 @@ class AdminController
             LogUtil::logAction(LogType::AUDIT, 'AdminController', 'updateUser', 'SUCCESS: updated user ' . $username . '.');
 
             if ($erg === true) {
-                Flight::json(['success' => true, 'message' => TranslationUtil::t('user.edit.success') . $ldapEnabled . '']);
+                Flight::json(['success' => true, 'message' => TranslationUtil::t('user.edit.success')]);
             } else {
                 Flight::json(['success' => false, 'message' => TranslationUtil::t('user.edit.error1')]);
             }
@@ -2498,8 +2504,8 @@ class AdminController
     public static function listRoles()
     {
         ORM::configure('logging', true);
-        $page = isset($_GET['page']) ? (int) $_GET['page'] : 1;
-        $pageSize = isset($_GET['pageSize']) ? (int) $_GET['pageSize'] : 10;
+        $page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
+        $pageSize = isset($_GET['pageSize']) ? max(1, (int) $_GET['pageSize']) : 10;
         $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 
         // Zähle die gesamte Anzahl an Treffern ohne Limitierung
@@ -2646,7 +2652,7 @@ class AdminController
                 }
                 ORM::configure('logging', true);
                 $usersWithRole = ORM::for_table('users')
-                    ->where('roles', $role->roleName)
+                    ->where_raw('FIND_IN_SET(?, roles)', [$role->roleName])
                     ->count();
                 // letzte query loggen
                 ORM::configure('logging', true);

@@ -28,6 +28,7 @@ class AuthCheckMiddleware
     {
         if (SessionUtil::get('user') === null) {
             Flight::redirect('/login');
+            exit;
         }
     }
 }

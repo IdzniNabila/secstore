@@ -175,8 +175,10 @@ if ($needsSetup) {
         // und wir können entsprechend reagieren
         if (session_status() !== PHP_SESSION_ACTIVE) {
             // Session wurde zerstört - zur Login-Seite weiterleiten
-            $currentRoute = $_SERVER['REQUEST_URI'] ?? '';
-            if (!in_array($currentRoute, ['/login', '/register', '/forgot-password', '/reset-password', '/verify-2fa'])) {
+            $currentRoute = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
+            $publicRoutes = ['/login', '/register', '/forgot-password', '/reset-password', '/2fa-verify', '/logout', '/auth/azure/login', '/auth/azure/callback'];
+            $isPublicPrefix = str_starts_with($currentRoute, '/verify/') || str_starts_with($currentRoute, '/reset-password/') || str_starts_with($currentRoute, '/privacy/confirm-deletion/');
+            if (!in_array($currentRoute, $publicRoutes, true) && !$isPublicPrefix) {
                 $app->redirect('/logout');
                 exit;
             }

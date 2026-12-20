@@ -30,7 +30,7 @@ class SessionUtil
         '/register',
         '/forgot-password',
         '/reset-password',
-        '/verify-2fa'
+        '/2fa-verify'
     ];
 
     /**
@@ -105,8 +105,8 @@ class SessionUtil
      */
     private static function calculateTimeout(): int
     {
-        $currentRoute = $_SERVER['REQUEST_URI'] ?? '';
-        $isUnlimited = in_array($currentRoute, self::$unlimitedRoutes);
+        $currentRoute = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
+        $isUnlimited = in_array($currentRoute, self::$unlimitedRoutes, true);
 
         return $isUnlimited
             ? (60 * 60 * 24 * 30) // 30 days for auth routes
@@ -179,8 +179,8 @@ class SessionUtil
             return true;
         }
 
-        $currentRoute = $_SERVER['REQUEST_URI'] ?? '';
-        $isUnlimited = in_array($currentRoute, self::$unlimitedRoutes);
+        $currentRoute = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
+        $isUnlimited = in_array($currentRoute, self::$unlimitedRoutes, true);
 
         if ($isUnlimited) {
             return false; // No expiration for unlimited routes

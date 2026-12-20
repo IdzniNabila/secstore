@@ -131,8 +131,11 @@ class BackupCodeUtil
             return false;
         }
         
-        // Remove dash for comparison (user might enter with or without)
-        $providedCode = strtoupper(str_replace('-', '', $providedCode));
+        // Remove dash and whitespace for comparison (user might enter with or without)
+        $providedCode = strtoupper(str_replace(['-', ' '], '', trim($providedCode)));
+        if (strlen($providedCode) !== self::CODE_LENGTH) {
+            return false;
+        }
         
         foreach ($storedCodes as $index => $codeData) {
             // Skip already used codes

@@ -27,12 +27,19 @@ class AdminCheckMiddleware
      */
     public static function checkForAdminRole()
     {
-        $user = User::findUserById(SessionUtil::get('user')['id']);
-        if (isset($user)) {
-            $roles = explode(',', $user->roles);
-            if (!in_array('Admin', $roles)) {
-                throw new \Exception("Access denied.", 403);
-            }
+        $sessionUser = SessionUtil::get('user');
+        if ($sessionUser === null || !isset($sessionUser['id'])) {
+            throw new \Exception("Access denied.", 403);
+        }
+
+        $user = User::findUserById($sessionUser['id']);
+        if (!$user) {
+            throw new \Exception("Access denied.", 403);
+        }
+
+        $roles = explode(',', $user->roles);
+        if (!in_array('Admin', $roles)) {
+            throw new \Exception("Access denied.", 403);
         }
     }
 }

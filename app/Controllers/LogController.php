@@ -443,6 +443,8 @@ class LogController
      */
     private static function listLogs($logType, $search, $page, $pageSize)
     {
+        $page = max(1, (int) $page);
+        $pageSize = max(1, (int) $pageSize);
         ORM::configure('logging', true);
 
         // Basis-Query erstellen

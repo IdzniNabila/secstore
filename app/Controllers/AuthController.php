@@ -117,7 +117,7 @@ class AuthController
                 'error' => $e->getMessage(),
                 'sessionTimeout' => SessionUtil::getSessionTimeout(),
                 'lang' => Flight::get('lang'),
-                'smtpInvalid' => MailUtil::checkConnection()
+                'smtpInvalid' => !MailUtil::checkConnection()
             ]);
             return;
         }
@@ -159,7 +159,7 @@ class AuthController
                     'message' => TranslationUtil::t('register.msg.successVerification'),
                     'sessionTimeout' => SessionUtil::getSessionTimeout(),
                     'lang' => Flight::get('lang'),
-                    'smtpInvalid' => MailUtil::checkConnection()
+                    'smtpInvalid' => !MailUtil::checkConnection()
                 ]);
                 return;
             } else {
@@ -171,7 +171,7 @@ class AuthController
                     'error' => TranslationUtil::t('register.msg.errorGeneral'),
                     'sessionTimeout' => SessionUtil::getSessionTimeout(),
                     'lang' => Flight::get('lang'),
-                    'smtpInvalid' => MailUtil::checkConnection()
+                    'smtpInvalid' => !MailUtil::checkConnection()
                 ]);
                 return;
             }
@@ -184,7 +184,7 @@ class AuthController
                 'error' => $userCheck,
                 'sessionTimeout' => SessionUtil::getSessionTimeout(),
                 'lang' => Flight::get('lang'),
-                'smtpInvalid' => MailUtil::checkConnection()
+                'smtpInvalid' => !MailUtil::checkConnection()
             ]);
             return;
         }
@@ -506,16 +506,13 @@ class AuthController
             }
 
             // Login erfolgreich -> fehlgeschlagene Versuche zurücksetzen
-            BruteForceUtil::resetFailedLogins($user->email);
+            BruteForceUtil::resetFailedLogins($username);
 
-            // SCHRITT 1: User-Daten in Session setzen (BEVOR Session regeneriert wird)
-            SessionUtil::set('user', $user);
-
-            // SCHRITT 2: Session für Login vorbereiten (verhindert doppelte Regeneration)
+            // SCHRITT 1: Session für Login vorbereiten (verhindert doppelte Regeneration)
             SessionUtil::prepareForLogin();
             LogUtil::logAction(LogType::SECURITY, 'AuthController', 'login', 'Session prepared for login: ' . $user->username, $user->username);
 
-            // SCHRITT 3: Neue Session-ID in Datenbank speichern (NACH Regeneration)
+            // SCHRITT 2: Neue Session-ID in Datenbank speichern (NACH Regeneration)
             User::setActiveSessionId($user->id);
             User::updateLastKnownIp($user->id, $_SERVER['REMOTE_ADDR']);
 
@@ -530,7 +527,7 @@ class AuthController
             if ($user->mfaStartSetup === 1) {
                 User::disableMfaSetupForUser($user->id);
                 SessionUtil::set('2fa_user_id', $user->id); // Temporär speichern
-                self::enable2FA(true, $user->id);
+                $this->enable2FA(true, $user->id);
                 return;
             }
 
@@ -538,12 +535,15 @@ class AuthController
             if ($user->mfaEnabled === 1) {
                 SessionUtil::set('2fa_user_id', $user->id); // Temporär speichern
                 Flight::redirect('/2fa-verify');
+                return;
             } elseif ($user->mfaEnabled === 0 && $user->mfaEnforced === 1) {
                 SessionUtil::set('2fa_user_id', $user->id); // Temporär speichern
-                self::enable2FA();
+                $this->enable2FA();
+                return;
             } else {
                 SessionUtil::set('user', $user);
                 Flight::redirect('/home');
+                return;
             }
         } else {
             // Fehlgeschlagener Loginversuch registrieren
@@ -581,6 +581,7 @@ class AuthController
         $user = User::findUserById(SessionUtil::get('2fa_user_id'));
         if ($user === false) {
             Flight::redirect('/login');
+            return;
         }
 
         $tfa = new TwoFactorAuth(new EndroidQrCodeProvider());
@@ -635,11 +636,13 @@ class AuthController
         $userId = $_SESSION['2fa_user_id'] ?? null;
         if (!$userId) {
             Flight::redirect('/login');
+            return;
         }
 
         $user = User::findUserById($userId);
         if ($user === false || $user->mfaSecret === '') {
             Flight::redirect('/login');
+            return;
         }
 
         // set2fa as enabled if the user comes from enable-2fa
@@ -666,11 +669,13 @@ class AuthController
         $userId = SessionUtil::get('2fa_user_id');
         if (!$userId) {
             Flight::redirect('/login');
+            return;
         }
 
         $user = User::findUserById($userId);
         if ($user === false || $user->mfaSecret === '') {
             Flight::redirect('/login');
+            return;
         }
 
         $request = Flight::request();
@@ -786,7 +791,6 @@ class AuthController
                 'title' => TranslationUtil::t('forgot.title'),
                 'lang' => Flight::get('lang'),
                 'error' => TranslationUtil::t('register.msg.val7'),
-                'error' => TranslationUtil::t('register.msg.val7'),
                 'smtpInvalid' => true
             ]);
             return;
@@ -862,12 +866,12 @@ class AuthController
                 return;
             } else {
                 LogUtil::logAction(LogType::AUDIT, 'AuthController', 'forgotPassword', 'FAILED: token could not be saved.', $email);
-                Flight::latte()->render('reset_password.latte', [
-                    'title' => TranslationUtil::t('login.title'),
+                Flight::latte()->render('forgot_password.latte', [
+                    'title' => TranslationUtil::t('forgot.title'),
                     'lang' => Flight::get('lang'),
                     'error' => TranslationUtil::t('forgot.msg.errorGeneral'),
-                    'token' => ''
                 ]);
+                return;
             }
         } else {
             LogUtil::logAction(LogType::AUDIT, 'AuthController', 'forgotPassword', 'FAILED: user has an open reset pw request already.', $email);
@@ -913,31 +917,33 @@ class AuthController
      */
     public function resetPassword()
     {
-        if (!isset($_POST['token']) || $_POST['new_password'] === '') {
+        if (empty($_POST['token']) || empty($_POST['new_password'])) {
             LogUtil::logAction(LogType::AUDIT, 'AuthController', 'resetPassword', 'FAILED: token or new password not set.', '');
             Flight::latte()->render('reset_password.latte', [
-                'title' => TranslationUtil::t('login.title'),
+                'title' => TranslationUtil::t('reset.title'),
                 'lang' => Flight::get('lang'),
                 'error' => TranslationUtil::t('reset.msg.errorGeneral'),
-                'token' => 'dfhrtfgjkfgkjifg'
+                'token' => $_POST['token'] ?? ''
             ]);
             return;
         }
 
-        $token = "";
+        $token = $_POST['token'] ?? '';
         $new_password = "";
 
         try {
-            $rules['new_password'] = [InputValidator::RULE_REQUIRED];
-            $rules['new_password'] = [InputValidator::RULE_PASSWORD_STRONG];
+            $rules['new_password'] = [
+                InputValidator::RULE_REQUIRED,
+                InputValidator::RULE_PASSWORD_STRONG
+            ];
             $rules['token'] = [InputValidator::RULE_REQUIRED];
             $validated = InputValidator::validateAndSanitize($rules, $_POST);
             $token = $validated['token'];
-            $new_password = password_hash($validated['newPassword'], PASSWORD_DEFAULT);
+            $new_password = password_hash($validated['new_password'], PASSWORD_DEFAULT);
         } catch (InvalidArgumentException $e) {
             LogUtil::logAction(LogType::AUDIT, 'AuthController', 'resetPassword', $e->getMessage(), "UNKNOWN_USER");
             Flight::latte()->render('reset_password.latte', [
-                'title' => TranslationUtil::t('login.title'),
+                'title' => TranslationUtil::t('reset.title'),
                 'lang' => Flight::get('lang'),
                 'error' => $e->getMessage(),
                 'token' => $token
@@ -945,6 +951,7 @@ class AuthController
             return;
         }
 
+        $config = include "../config.php";
         $user = User::findUserByResetToken($token);
 
         if ($user !== false) {
@@ -952,25 +959,30 @@ class AuthController
             if ($erg) {
                 LogUtil::logAction(LogType::AUDIT, 'AuthController', 'resetPassword', 'SUCCESS: saved new password.', $user->username);
                 Flight::latte()->render('login.latte', [
-                    'title' => 'Login',
+                    'title' => TranslationUtil::t('login.title'),
                     'message' => TranslationUtil::t('reset.msg.success'),
                     'lang' => Flight::get('lang'),
+                    'sessionTimeout' => SessionUtil::getSessionTimeout(),
+                    'application' => $config['application'],
+                    'azureSso' => $config['azureSso'] ?? []
                 ]);
                 return;
             } else {
                 LogUtil::logAction(LogType::AUDIT, 'AuthController', 'resetPassword', 'FAILED: new pw could not be saved.', $user->username);
                 Flight::latte()->render('login.latte', [
-                    'title' => 'Login',
+                    'title' => TranslationUtil::t('login.title'),
                     'lang' => Flight::get('lang'),
-                    'message' => TranslationUtil::t('reset.msg.errorGeneral'),
-                    'token' => $token
+                    'error' => TranslationUtil::t('reset.msg.errorGeneral'),
+                    'sessionTimeout' => SessionUtil::getSessionTimeout(),
+                    'application' => $config['application'],
+                    'azureSso' => $config['azureSso'] ?? []
                 ]);
                 return;
             }
         } else {
             LogUtil::logAction(LogType::AUDIT, 'AuthController', 'resetPassword', 'FAILED: invalid reset token.');
             Flight::latte()->render('reset_password.latte', [
-                'title' => 'Reset Password',
+                'title' => TranslationUtil::t('reset.title'),
                 'lang' => Flight::get('lang'),
                 'error' => TranslationUtil::t('reset.msg.errorToken'),
                 'token' => $token

@@ -87,6 +87,9 @@ class RateLimiter
         // Prüfen ob Limit erreicht
         if (count($requests) >= $limit['requests']) {
             $this->handleLimitExceeded($limitType, $limit, count($requests));
+            $retryAfter = $this->getRetryAfter($limitType);
+            http_response_code(429);
+            header('Retry-After: ' . $retryAfter);
             // HTML Response für Web Requests
 
             if (isset($_GET['lang']) && in_array($_GET['lang'], ['en', 'de'])) {
@@ -94,7 +97,7 @@ class RateLimiter
             }
             TranslationUtil::init();
             $templateVars = [
-                'retry_after' => $this->getRetryAfter($limitType),
+                'retry_after' => $retryAfter,
                 'lang' => TranslationUtil::getLang(),
                 'title' => TranslationUtil::t('rate_limit.msg1'),
                 'rateLimitmsg2' => TranslationUtil::t('rate_limit.msg2'),

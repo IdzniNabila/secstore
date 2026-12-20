@@ -104,15 +104,15 @@ class MailUtil
             if ($template == 'welcome' && self::$config['mail']['enableWelcomeMail'] === true) {
                 LogUtil::logAction(LogType::MAILSCHEDULER, "MailUtil", "sendMail", "Try to send Welcome Mail to {$to}");
                 $erg = $mail->send();
-                if ($erg === false) {
-                    LogUtil::logAction(LogType::MAILSCHEDULER, "MailUtil", "sendMail", "Successfully send Welcome Mail to {$to}");
+                if ($erg === true) {
+                    LogUtil::logAction(LogType::MAILSCHEDULER, "MailUtil", "sendMail", "Successfully sent Welcome Mail to {$to}");
                 }
                 return $erg;
             } elseif ($template !== "welcome") {
                 LogUtil::logAction(LogType::MAILSCHEDULER, "MailUtil", "sendMail", "Try to send {$template} Mail to {$to}");
                 $erg = $mail->send();
-                if ($erg === false) {
-                    LogUtil::logAction(LogType::MAILSCHEDULER, "MailUtil", "sendMail", "Successfully send {$template} Mail to {$to}");
+                if ($erg === true) {
+                    LogUtil::logAction(LogType::MAILSCHEDULER, "MailUtil", "sendMail", "Successfully sent {$template} Mail to {$to}");
                 }
                 return $erg;
             }
